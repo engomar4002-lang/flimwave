@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filmwave.ug: VJ film app prototype</title>
+<meta name="claude:search" content="A prototype of a Ugandan film app with VJ-translated films. Browse and filter titles, save a watchlist, rate the film and the VJ, share to WhatsApp and preview viewing passes. All films and VJs are made up.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);--bg:#faf7ef;--card:#fff;--ink:#1c180f;--mute:#6b6251;--hot:#8a6100;--gold:#f2b416;--line:#e2d8bf}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0d09;--card:#1b1811;--ink:#f8f3e6;--mute:#b9ae94;--hot:#f2b416;--line:#3a3322}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f0d09;--card:#1b1811;--ink:#f8f3e6;--mute:#b9ae94;--hot:#f2b416;--line:#3a3322}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px 16px 90px}h1{margin:0;font-size:30px}h2{font-size:19px;margin:22px 0 10px}
+input,select,button,a.btn{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--ink);text-decoration:none}
+button{cursor:pointer}.on,.main{background:var(--gold);color:#14201c;border-color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:160px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.film{padding:0;text-align:left;overflow:hidden}
+.art{aspect-ratio:3/4;display:flex;align-items:flex-end;padding:10px;color:#fff;font:800 22px/1.1 Georgia,serif}
+.film small{display:block;padding:8px 10px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;padding:8px 4px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(420px,92vw);padding:18px}
+dialog::backdrop{background:#000a}
+.stars button{border:0;background:none;font-size:26px;color:var(--hot);padding:0 2px}
+.hero{background:linear-gradient(135deg,#17130a,#3b2c08);border:1px solid #d9a520;border-radius:16px;padding:28px 20px}.hero h1{font:800 38px/1.1 Georgia,serif;color:#fff}.hero h1 span{color:#f2b416}.hero p{color:#f5e7bd;margin:8px 0 0}.film{border-radius:14px}.film:hover{border-color:var(--gold)}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}.rail .film{flex:0 0 140px;scroll-snap-align:start}
+.feature{margin-top:12px;border-radius:16px;padding:60px 20px 20px;color:#fff}.feature h2{font:800 32px/1.1 Georgia,serif;margin:0}.feature button{margin-top:12px}
+.player{aspect-ratio:16/9;margin-top:12px;border-radius:12px;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:36px;gap:20px}
+.art{background-image:linear-gradient(transparent 35%,#000d)!important;text-shadow:0 2px 8px #000}.film{box-shadow:0 8px 20px #0004;transition:transform .2s}.film:hover{transform:translateY(-3px)}nav{backdrop-filter:blur(12px)}h2{font-family:Georgia,serif}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+label{display:block;margin:8px 0}p{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><h1>Filmwave<span>.ug</span></h1><p>Your films. Your VJ. Free to enjoy.</p></header>
+<p>Prototype: apart from the three Blender open films, titles are invented and are not real releases by these VJs.</p>
+<div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script>
+const F=[
+["Boda Chase","Action","VJ Junior","Luganda",95,"#a33b20"],
+["The Last Harvest","Drama","VJ Emmy","Luganda",72,"#2f6b3c"],
+["Night Market","Comedy","VJ Ice P","Luganda",88,"#6a3d8f"],
+["River Oath","Adventure","VJ Jingo","Luganda",64,"#155e75"],
+["Auntie’s Wedding","Romance","VJ Ulio","Luganda",81,"#a11d5a"],
+["Hills of Kabale","Drama","VJ Kevo","Luganda",53,"#7a5312"],
+["Northern Signal","Sci-Fi","VJ Shield","Luganda",69,"#334155"],
+["City of Drums","Thriller","VJ Mark","Luganda",90,"#1e3a8a"],
+["Last Lantern","Horror","VJ Junior","Luganda",60,"#3f1d1d"],
+["Little Crane","Animation","VJ Emmy","Luganda",58,"#0f766e"],
+["Iron Market","Action","VJ Ice P","Luganda",77,"#7c2d12"],
+["Two Ferries","Comedy","VJ Jingo","Luganda",49,"#4d7c0f"],
+["Midnight Convoy","Action","VJ Ulio","Luganda",84,"#713f12"],
+["Paper Crown","Drama","VJ Mark","Luganda",67,"#4c1d95"],
+["Rain Season","Romance","VJ Kevo","Luganda",62,"#9d174d"],
+["The Seventh Door","Horror","VJ Shield","Luganda",74,"#27272a"],
+["Orbit Nine","Sci-Fi","VJ Junior","Luganda",79,"#312e81"],
+["Drumline Kids","Animation","VJ Emmy","Luganda",55,"#b45309"],
+["Sintel","Animation","Open films","Original",40,"#7c2d12","Sintel","https://download.blender.org/durian/movies/"],
+["Big Buck Bunny","Animation","Open films","Original",39,"#3f6212","Big+Buck+Bunny","https://download.blender.org/demo/movies/BBB/"],
+["Tears of Steel","Sci-Fi","Open films","Original",38,"#1e3a5f","Tears+of+Steel","https://mango.blender.org/download"]
+].map((a,id)=>({id,t:a[0],g:a[1],v:a[2],l:a[3],views:a[4],c:a[5],src:a[6],dl:a[7]}));
+const PAID=false; // change to true to bring back the Passes screen
+let S={list:[],seen:[],rate:{},alerts:{},pass:""};
+try{Object.assign(S,JSON.parse(localStorage.getItem("fw")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("fw",JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+let tab="Home",q="",lang="",vj="",genre="";
+const card=f=>`<button class="film" data-f="${f.id}"><div class="art" style="background:${f.c}">${f.t}</div><small>${f.v} · ${f.l}</small></button>`;
+const grid=a=>a.length?`<div class="grid">${a.map(card).join("")}</div>`:`<p>Nothing here yet. Open a film to watch or save it.</p>`;
+const pick=(id,name,key,val)=>`<select id="${id}" aria-label="${name}"><option value="">${name}</option>${[...new Set(F.map(f=>f[key]))].map(x=>`<option${x===val?" selected":""}>${x}</option>`).join("")}</select>`;
+function results(){
+ $("res").innerHTML=grid(F.filter(f=>f.t.toLowerCase().includes(q.toLowerCase())&&(!lang||f.l===lang)&&(!vj||f.v===vj)&&(!genre||f.g===genre)));
+}
+function render(){
+ $("nav").innerHTML=["Home","VJs","Browse","My list","Passes"].filter(t=>PAID||t!=="Passes").map(t=>`<button class="${t===tab?"on":""}" data-tab="${t}">${t}</button>`).join("");
+ let h="";
+ if(tab==="Home"){
+  const liked=F.filter(f=>S.list.includes(f.id)||S.seen.includes(f.id));
+  const rec=F.filter(f=>!liked.includes(f)&&liked.some(x=>x.v===f.v||x.g===f.g)).slice(0,4);
+  const top=[...F].sort((a,b)=>b.views-a.views),x=top[0];
+  const rail=(n,a)=>`<h2>${n}</h2><div class="rail">${a.map(card).join("")}</div>`;
+  h+=`<div class="feature" style="background:linear-gradient(90deg,#000c,#0003),${x.c}"><h2>${x.t}</h2><div>${x.g} · ${x.v}</div><button class="main" data-f="${x.id}">▶ Play</button></div>`;
+  if(S.seen.length)h+=rail("Watch again",S.seen.slice().reverse().map(i=>F[i]));
+  h+=rail("Top 10 this week",top.slice(0,10).map((f,i)=>({...f,t:`${i+1}. ${f.t}`})));
+  if(rec.length)h+=rail("Picked for you",rec);
+  h+=[...new Set(F.map(f=>f.g))].map(g=>rail(g,F.filter(f=>f.g===g))).join("");
+ }
+ if(tab==="VJs")h=[...new Set(F.map(f=>f.v))].map(v=>{const a=F.filter(f=>f.v===v);return `<h2>${v}</h2>`+a.map(f=>`<p>${f.g}</p>`+grid([f])).join("")}).join("");
+ if(tab==="Browse")h=`<div class="row"><input id="q" placeholder="Search films" aria-label="Search films">${pick("lang","All languages","l",lang)}${pick("vj","All VJs","v",vj)}${pick("genre","All genres","g",genre)}</div><h2>Films</h2><div id="res"></div>`;
+ if(tab==="My list")h=`<h2>Saved films</h2>`+grid(F.filter(f=>S.list.includes(f.id)))+`<h2>Alerts for new films</h2><div class="panel">${[...new Set(F.map(f=>f.v))].map(v=>`<label><input type="checkbox" data-alert="${v}"${S.alerts[v]?" checked":""}> Follow ${v}</label>`).join("")}<p>This prototype saves your choice but sends no notifications.</p></div>`;
+ if(tab==="Passes")h=`<h2>Viewing passes</h2><p>Test prices. No money is taken.</p>`+[["Day",500],["Week",2500],["Month",8000]].map(([n,p])=>`<div class="panel row"><b style="flex:1">${n} pass · UGX ${p.toLocaleString()}</b><button class="${S.pass===n?"on":""}" data-pass="${n}">${S.pass===n?"Selected":"Choose"}</button></div>`).join("");
+ $("view").innerHTML=h;
+ if(tab==="Browse"){$("q").value=q;results()}
+}
+function open(f,msg=""){
+ const r=S.rate[f.id]||{};
+ const stars=(k,n)=>`<div class="stars">${n}<br>${[1,2,3,4,5].map(i=>`<button data-star="${k}" data-n="${i}" data-id="${f.id}" aria-label="${n} ${i} of 5">${i<=(r[k]||0)?"★":"☆"}</button>`).join("")}</div>`;
+ const share="https://wa.me/?text="+encodeURIComponent(`Watch “${f.t}” by ${f.v} on Filmwave.ug`);
+ $("dlg").innerHTML=`<h2 style="margin-top:0">${f.t}</h2><p>${f.g} · ${f.v} · ${f.l}</p><div class="row">${f.src?`<a class="btn main" href="https://www.youtube.com/results?search_query=${f.src}+Blender+open+movie" target="_blank" rel="noopener">Find on YouTube</a><small>© Blender Foundation, blender.org, CC BY</small>`:`<button class="main" data-watch="${f.id}">Watch</button>`}${f.dl?`<a class="btn" href="${f.dl}" target="_blank" rel="noopener">Download free</a>`:""}<button data-save="${f.id}">${S.list.includes(f.id)?"Remove from list":"Save to list"}</button><a class="btn" href="${share}" target="_blank" rel="noopener">Share on WhatsApp</a></div>${msg?`<div class="player">▶<span style="font-size:${S.size||16}px;color:${S.col||"#ffffff"}">Sample subtitle</span></div><div class="row"><button data-size="14" data-id="${f.id}">Small text</button><button data-size="22" data-id="${f.id}">Large text</button><button data-col="#ffffff" data-id="${f.id}">White</button><button data-col="#f2b416" data-id="${f.id}">Gold</button></div>`:""}<p role="status">${msg}</p>${f.src?"":S.seen.includes(f.id)?stars("film","Rate the film")+stars("vj","Rate the VJ"):"<p>Watch to rate the film and the VJ.</p>"}<button data-close>Close</button>`;
+ if(!$("dlg").open)$("dlg").showModal();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;render();scrollTo(0,0)}
+ else if(d.f)open(F[d.f]);
+ else if("close" in d)$("dlg").close();
+ else if(d.pass){S.pass=d.pass;save();render()}
+ else if(d.size||d.col){if(d.size)S.size=d.size;else S.col=d.col;save();open(F[d.id],"Demo player: your subtitle choice is saved.")}
+ else if(d.watch){const i=+d.watch;S.seen=S.seen.filter(x=>x!==i).concat(i);save();render();open(F[i],"Demo only: a real app would play the film here.")}
+ else if(d.save){const i=+d.save;S.list=S.list.includes(i)?S.list.filter(x=>x!==i):S.list.concat(i);save();render();open(F[i])}
+ else if(d.star){S.rate[d.id]={...S.rate[d.id],[d.star]:+d.n};save();open(F[d.id])}
+});
+document.addEventListener("input",e=>{
+ const t=e.target;
+ if(t.dataset.alert){S.alerts[t.dataset.alert]=t.checked;save();return}
+ if(t.id==="q")q=t.value;else if(t.id==="lang")lang=t.value;else if(t.id==="vj")vj=t.value;else if(t.id==="genre")genre=t.value;else return;
+ results();
+});
+render();
+</script>
+</body>
+</html>
